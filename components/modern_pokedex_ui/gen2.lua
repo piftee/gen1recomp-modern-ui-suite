@@ -169,6 +169,10 @@ return function(mod)
     local width = screenWidth(menu)
     setColor(BLUE)
     G.rectangle("fill", 0, 132, width, 12)
+    if right == false then
+      drawInkCentered(left, 4, 134, width - 8, INK_WHITE)
+      return
+    end
     drawInk(left or "A ACTIONS", 4, 134, math.floor(width / 2) - 6,
       INK_WHITE)
     drawInkRight(right or "B BACK", width - 4, 134,
@@ -566,6 +570,13 @@ return function(mod)
     return true
   end
 
+  local function drawDescription(width, lines)
+    setColor(PAPER)
+    love.graphics.rectangle("fill", 0, 107, width, 25)
+    drawInk(lines[1] or "", 8, 111, width - 16, BLUE_DARK)
+    drawInk(lines[2] or "", 8, 121, width - 16, INK_BLACK)
+  end
+
   local function drawOption(menu)
     local G = love.graphics
     local width = screenWidth(menu)
@@ -595,8 +606,11 @@ return function(mod)
     end
     local current = rows[menu.optionIndex]
     if current then
-      drawInk(current.lines[1], 8, 111, width - 16, BLUE_DARK)
-      drawInk(current.lines[2], 8, 121, width - 16, INK_BLACK)
+      local lines = current.lines
+      if not lines and current.description and menu.romLines then
+        lines = menu:romLines(current.description)
+      end
+      if lines then drawDescription(width, lines) end
     end
     drawFooter(menu, "A CHOOSE", "B BACK")
   end
@@ -617,10 +631,10 @@ return function(mod)
       local rowIndex = wide and math.floor((i - 1) / 2) or (i - 1)
       local cardW = wide and math.floor((width - 21) / 2) or width - 18
       local x = 9 + col * (cardW + 3)
-      local y = 25 + rowIndex * (wide and 43 or 24)
+      local y = 23 + rowIndex * (wide and 41 or 21)
       local selected = i == menu.searchIndex
       setColor(selected and BLUE_DARK or (i <= 2 and PAPER_ALT or PAPER))
-      chamfer("fill", x, y, cardW, wide and 38 or 20, 3)
+      chamfer("fill", x, y, cardW, wide and 38 or 18, 3)
       drawInk(entry[1], x + 8, y + 6,
         entry[2] ~= "" and cardW - 16 or cardW - 15,
         selected and INK_WHITE or INK_BLACK)
@@ -631,9 +645,14 @@ return function(mod)
       end
     end
     if menu.searchMessage then
-      drawInkCentered(menu.searchMessage, 8, 121, width - 16, BLUE_DARK)
+      local lines = menu.romLines and menu:romLines(menu.searchMessage) or { menu.searchMessage }
+      drawDescription(width, lines)
     end
-    drawFooter(menu, "L/R TYPE", "A CHOOSE B BACK")
+    if width >= 256 then
+      drawFooter(menu, "L/R TYPE", "A CHOOSE B BACK")
+    else
+      drawFooter(menu, "L/R  A OK  B BACK", false)
+    end
   end
 
   local function drawToolFrame(menu)

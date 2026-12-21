@@ -7,13 +7,16 @@ loaded from the legacy directories.
 | Component | Embedded version |
 | --- | ---: |
 | Modern Start Menu UI | 0.1.23 |
-| Modern Party UI | 0.4.15 |
-| Modern Bag UI | 0.6.6 |
-| Modern PC UI | 0.6.4 |
-| Modern Pokedex UI | 0.2.18 |
+| Modern Party UI | 0.4.16 |
+| Modern Bag UI | 0.6.8 |
+| Modern PC UI | 0.6.5 |
+| Modern Pokedex UI | 0.2.19 |
 | Battle Info HUD | 0.10.4 |
 | Typed Move Colors | 0.5.2 |
 | Unlimited PP (independent QoL, default Off) | 0.1.0 |
+| PokeMoves | 0.1.0 |
+| Controller Rumble | 0.1.0 |
+| Full Control | 0.1.1 |
 
 All component code is MIT licensed. The Start Menu icon atlas also contains
 CC0 artwork described in `THIRD_PARTY_NOTICES.md`.

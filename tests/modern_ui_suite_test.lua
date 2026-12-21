@@ -28,10 +28,10 @@ local componentKeys = {
 }
 local expectedVersions = {
   modern_start_menu_ui = "0.1.23",
-  modern_party_ui = "0.4.15",
-  modern_bag_ui = "0.6.6",
-  modern_pc_ui = "0.6.4",
-  modern_pokedex_ui = "0.2.18",
+  modern_party_ui = "0.4.16",
+  modern_bag_ui = "0.6.8",
+  modern_pc_ui = "0.6.5",
+  modern_pokedex_ui = "0.2.19",
   battle_info_hud = "0.10.4",
   typed_move_colors = "0.5.2",
 }

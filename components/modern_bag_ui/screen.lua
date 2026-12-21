@@ -734,7 +734,25 @@ return function(mod, compatibility)
       table.sort(ids)
       return ids
     end
-    return Bag.order(menu.game.save)
+    local order = Bag.order(menu.game.save, menu.game.data)
+    if not Bag.stackRows then return order end
+    -- Only the modern view groups split stacks. Preserve their native
+    -- order, counts and slot indices for other screens and save files.
+    local ids, seen = {}, {}
+    for _, id in ipairs(order) do
+      if not seen[id] then
+        ids[#ids + 1] = id
+        seen[id] = true
+      end
+    end
+    return ids
+  end
+
+  local function occupiedSlots(menu)
+    if Bag.stackRows and not menu.modernBagExternalController then
+      return #orderedIds(menu, itemStore(menu))
+    end
+    return Bag.slots(menu.game.save)
   end
 
   local function included(menu, id)
@@ -902,7 +920,7 @@ return function(mod, compatibility)
     local sourceId = menu.modernBagSwapId
     menu.modernBagSwapId = nil
     if not sourceId or not targetId then return end
-    local order = Bag.order(menu.game.save)
+    local order = orderedIds(menu, itemStore(menu))
     local sourceIndex, targetIndex
     for index, id in ipairs(order) do
       if id == sourceId then sourceIndex = index end
@@ -910,6 +928,10 @@ return function(mod, compatibility)
     end
     if sourceIndex and targetIndex then
       order[sourceIndex], order[targetIndex] = order[targetIndex], order[sourceIndex]
+      if Bag.stackRows then
+        menu.game.save.bagOrder = order
+        Bag.order(menu.game.save, menu.game.data)
+      end
       local ok = menu.game and menu.game.data
       if ok then require("src.core.Sound").play(menu.game.data, "Swap") end
     end
@@ -1180,7 +1202,7 @@ return function(mod, compatibility)
     if config and type(config.capacity) == "function" then
       capacity = tostring(config.capacity(menu) or "")
     else
-      capacity = ("%d/%d"):format(Bag.slots(menu.game.save),
+      capacity = ("%d/%d"):format(occupiedSlots(menu),
         Bag.capacity(menu.game.data))
     end
     if compatibility.capacity then capacity = compatibility.capacity(menu) end
@@ -1605,7 +1627,7 @@ return function(mod, compatibility)
     if config and type(config.capacity) == "function" then
       capacity = tostring(config.capacity(menu) or "")
     else
-      capacity = ("%d/%d"):format(Bag.slots(menu.game.save),
+      capacity = ("%d/%d"):format(occupiedSlots(menu),
         Bag.capacity(menu.game.data))
     end
     local capacityW = math.min(math.floor(layout.width * 0.36),
@@ -2267,18 +2289,27 @@ return function(mod, compatibility)
           reorder(list, item)
         end
       end
+      local chosenId
       menu.onChoose = function(item, list)
         if not externalController and list.modernBagSwapId then
           finishSwap(list, item and item.value)
           return
         end
         rememberSelection(list)
+        chosenId = item and item.value
         local result = baseChoose(item, list)
         if item and item.value then installTossPrompts(list, item) end
         return result
       end
       menu.close = function(self, ...)
-        rememberSelection(self)
+        -- Gen 1 resets the native list to row one after consuming the
+        -- last item in a stack. Preserve the pre-use pocket cursor even
+        -- when the party picker completes the action asynchronously.
+        if not (chosenId and opts and opts.battle and not externalController
+            and self.index == 1
+            and (itemStore(self)[chosenId] or 0) == 0) then
+          rememberSelection(self)
+        end
         return baseClose(self, ...)
       end
 

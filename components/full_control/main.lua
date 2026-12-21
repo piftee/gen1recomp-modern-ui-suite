@@ -8,6 +8,7 @@ return function(mod)
   })
   local function enabled() return mod.options:get("enabled")==true end
   local Input=require("src.core.Input")
+  local GamepadMap=require("src.core.GamepadMap")
   local defaults={up={key="up",pad="dpup"},down={key="down",pad="dpdown"},
     left={key="left",pad="dpleft"},right={key="right",pad="dpright"},
     a={key="z",pad="a"},b={key="x",pad="b"},start={key="escape",pad="start"},
@@ -23,23 +24,64 @@ return function(mod)
       if binding.key and binding.key~="" then keys[binding.key]=action end
       local pad=binding.pad
       if pad and pad~="" then
+        if GamepadMap.normalizePad then pad=GamepadMap.normalizePad(pad) end
         pads[pad]=nil;actions[pad]=nil
         local index=tonumber(pad:match("^joy(%d+)$"))
-        if index then joys[index]=action
+        if index then
+          if action~="speedUp" and action~="speedDown" then joys[index]=action end
         elseif action=="speedUp" or action=="speedDown" then actions[pad]=action
         else pads[pad]=action end
       end
     end
-    -- Defaults only fill unconfigured actions. Explicit bindings take priority
-    -- even when a user assigns Start/Back to a different logical action.
-    for action,def in pairs(defaults) do if not (overlay and overlay[action]) then put(action,def) end end
+    -- BindingsMenu persists just the slot it edited. A pad-only change
+    -- must leave the displayed keyboard key usable, and vice versa.
+    for action,def in pairs(defaults) do
+      local saved=overlay and overlay[action]
+      if saved~=false then
+        local hasKey=type(saved)=="string" or (type(saved)=="table" and saved.key)
+        local hasPad=type(saved)=="table" and saved.pad
+        if def.key and not hasKey then keys[def.key]=action end
+        if def.pad and not hasPad then put(action,{pad=def.pad}) end
+      end
+    end
+    -- Explicit assignments win over every default, including Start/Back.
     local order={};for action in pairs(overlay or {}) do order[#order+1]=action end;table.sort(order)
     for _,action in ipairs(order) do put(action,overlay[action]) end
     self.keyBindings,self.padBindings,self.joyBindings,self.padActions=keys,pads,joys,actions
+
+    -- The native poller repairs missed presses. Drop entries for removed
+    -- aliases so polling cannot put the old B button back into play.
+    if self.padPoll then
+      local poll,set={},{}
+      for _,entry in ipairs(self.padPoll) do
+        if pads[entry.button] then
+          entry.btn=pads[entry.button]
+          poll[#poll+1]=entry
+          set[entry.button]=true
+        end
+      end
+      self.padPoll,self.padPollSet=poll,set
+    end
+
+    -- Current Game and Game2 dispatch stick events before gamepadaxis.
+    -- Supply their directional defaults and let explicit bindings win.
+    if self.effectiveStickBindings then
+      local sticks={}
+      for _,side in ipairs({"left","right"}) do
+        if mod.options:get("analog_"..side) then
+          for _,dir in ipairs({"up","down","left","right"}) do
+            local button=side.."stick_"..dir
+            if not actions[button] then sticks[button]=dir end
+          end
+        end
+      end
+      self.effectiveStickBindings=sticks
+    end
   end
   local axis=Input.gamepadaxis
   Input.gamepadaxis=function(self,pad,name,value)
-    if not enabled() then return axis(self,pad,name,value) end
+    -- Keep the legacy axis adapter only for engines without stick bindings.
+    if self.effectiveStickBindings or not enabled() then return axis(self,pad,name,value) end
     local side=name:match("^(left)") or name:match("^(right)")
     local coordinate=name:sub(-1)
     if not side or (coordinate~="x" and coordinate~="y") then return axis(self,pad,name,value) end
@@ -78,16 +120,20 @@ return function(mod)
   if pressed then Owner.gamepadpressed=function(self,pad,button)
     if not enabled() then return pressed(self,pad,button) end
     local top=self.stack and self.stack:top()
-    if top and top.onGamepadPressed then return top:onGamepadPressed(button) end
     local input=self.input or Input
+    if top and top.onGamepadPressed then
+      if input.padEventSeen then input:padEventSeen(button) end
+      return top:onGamepadPressed(button)
+    end
     local action=input.padActions and input.padActions[button]
     if action and self._cycleSpeed then return self:_cycleSpeed(action=="speedUp" and 1 or -1) end
     return input:gamepadpressed(pad,button)
   end end
   local wasEnabled=false
+  local activeGame
   local function refresh(ev)
     local game=ev and (ev.game or ev)
-    if not (game and game.save) then game=Game end
+    if game and game.save then activeGame=game else game=activeGame or Game end
     if not (game and game.save) then return end
     if not enabled() and not wasEnabled then return end
     wasEnabled=enabled()

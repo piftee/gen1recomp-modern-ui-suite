@@ -230,7 +230,7 @@ return function(game)
         check(battle.phase=="moveSelect", colorMode .. " native moves still interactive")
       end
     end
-    print("[GEN1 MATRIX] " .. checks .. " checks passed")
+    print("[GEN1 MATRIX] PASS " .. checks .. " checks")
   end
   love.event.quit(0)
 end

@@ -1,6 +1,6 @@
 # Modern UI Suite
 
-Latest update: **0.1.43** — complete item artwork, refined category icons and visible Gen II Cancel. See [release notes](RELEASE_NOTES.md). Fully restart after installing.
+**0.1.44** fixes Running Shoes after rebinding B, Gen 1 Bag stacks and Gen 2 menu crashes on Gen1Recomp 0.4.18. See the [release notes](RELEASE_NOTES.md). Fully restart after installing.
 
 
 **0.1.42 — Readable Gen 2 battle popups:** Stat confirmations and switch
@@ -204,6 +204,11 @@ All seven UI components are enabled by default. **Disable All UI** preserves eac
 component's detailed preferences so they return unchanged when re-enabled.
 Both bulk UI actions leave QoL, PokeMoves, Rumble and Full Control unchanged.
 
+**QOL → RUNNING SHOES** defaults to Off. Choose **Hold B** to run while
+holding the button or **Press B** to toggle running. The default keyboard
+key for B is **X**. Changing the controller button in Full Control keeps
+the keyboard choice and vice versa. Running affects walking on foot.
+
 **QOL → UNLIMITED PP** is a single On/Off toggle, OFF on a fresh install.
 When On, eligible player moves can be selected and used even at zero PP,
 without consuming or permanently refilling their stored PP. Opponent PP
@@ -341,6 +346,8 @@ during suite packaging.
 
 ```sh
 luajit mods/modern_ui_suite/tests/modern_ui_suite_test.lua
+luajit mods/modern_ui_suite/tests/yellow_running_test.lua
+luajit mods/modern_ui_suite/tests/bag_qol_test.lua
 luajit mods/modern_ui_suite/tests/battle_meters_test.lua
 luajit mods/modern_ui_suite/tests/checklist_test.lua
 luajit mods/modern_ui_suite/tests/gen2_catch_storage_test.lua
@@ -348,7 +355,7 @@ luajit mods/modern_ui_suite/tests/gen2_party_navigation_test.lua
 python3 tools/modkit.py validate mods/modern_ui_suite --base auto
 python3 tools/modkit.py lint mods/modern_ui_suite
 python3 tools/modkit.py pack mods/modern_ui_suite \
-  -o build/modern_ui_suite-0.1.30.zip
+  -o build/modern_ui_suite-0.1.44.zip
 ```
 
 The live settings sweep opens every component page, drives the persisted

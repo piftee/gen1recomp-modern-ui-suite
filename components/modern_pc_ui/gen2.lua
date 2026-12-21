@@ -366,7 +366,7 @@ return function(mod)
     text(Mail.monHoldsMail(mon) and width < Font.width(itemName) and "MAIL"
       or itemName, x, y + 36, width, LIGHT)
     text(screen.held and "MOVING" or screen.region == "party" and "PARTY"
-      or Boxes.name(screen.game.save, screen.game.save.currentBox), x, y + 48, width, WHITE)
+      or Boxes.name(screen.game.save, screen.game.save.currentBox, screen.game.data), x, y + 48, width, WHITE)
   end
   function storage.draw(screen, layout, slotRect)
     local G = love.graphics
@@ -379,7 +379,7 @@ return function(mod)
     color(RED); G.rectangle("fill", 0, 0, layout.width, 16)
     local box = Boxes.box(screen.game.save)
     local bx, bw = layout.box.x, layout.box.w
-    local boxLabel = Boxes.name(screen.game.save, screen.game.save.currentBox)
+    local boxLabel = Boxes.name(screen.game.save, screen.game.save.currentBox, screen.game.data)
     if layout.fullWidth then
       bw = math.min(80, Font.width(boxLabel) + 18)
       bx = layout.width - bw - 2

@@ -21,8 +21,14 @@ return function(game)
     opts["move_colors.text_only"] = mode[2]
     local learner = MoveLearn.new(game, mon, "SURF", function() end)
     game.stack:push(learner)
-    learner.selecting, learner.index = true, 2
     while game.stack:top() ~= learner do game.stack:pop() end
+    learner:askForget()
+    for _ = 1, 180 do
+      if learner.selecting then break end
+      U.wait(1)
+    end
+    assert(learner.selecting, "native forget prompt completed")
+    learner.index = 2
     for _, size in ipairs({ { "wide", 1280, 720 }, { "portrait", 480, 900 } }) do
       love.window.setMode(size[2], size[3], { resizable = true })
       shot("forget-" .. mode[1] .. "-" .. size[1])

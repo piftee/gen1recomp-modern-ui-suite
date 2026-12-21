@@ -109,13 +109,16 @@ return function(game)
   press(menu,"start")
   if gen2 then press(menu,"a") else press(game.stack:top(),"a") end
   check(table.concat(game.save.bagOrder,",")==table.concat({"ESCAPE_ROPE","POTION","ANTIDOTE","POKE_BALL",tm,"BICYCLE"},","),"native category ascending groups the entire Bag")
-  check((gen2 and menu:modernBagLayoutInfo().pocket=="ALL")
-    or (not gen2 and menu.modernBagPockets[menu.modernBagPocket].key=="all"),"category result is visible from Medicine")
+  local sortedPocket = gen2 and menu:modernBagLayoutInfo().pocket:lower()
+    or menu.modernBagPockets[menu.modernBagPocket].key
+  check(sortedPocket==(standalone and "all" or "medicine"),"category sort uses the expected pocket")
   shot(menu,"bag-categories-ascending")
   press(menu,"start")
   local sorter=gen2 and menu or game.stack:top()
   press(sorter,"down");press(sorter,"a")
-  check(table.concat(game.save.bagOrder,",")==table.concat({"BICYCLE",tm,"POKE_BALL","POTION","ANTIDOTE","ESCAPE_ROPE"},","),"native category descending reverses the groups")
+  local descending = standalone and {"BICYCLE",tm,"POKE_BALL","POTION","ANTIDOTE","ESCAPE_ROPE"}
+    or {"BICYCLE",tm,"POKE_BALL","ANTIDOTE","POTION","ESCAPE_ROPE"}
+  check(table.concat(game.save.bagOrder,",")==table.concat(descending,","),"native category descending reverses the groups")
   shot(menu,"bag-categories-descending")
   set("modern_bag_ui","hide_all",true)
   clear();bagApi.openOrder(game);local editor=game.stack:top()

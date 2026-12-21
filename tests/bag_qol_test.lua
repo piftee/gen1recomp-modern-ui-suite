@@ -119,5 +119,41 @@ T.check(portrait.header.titleRight <= portrait.header.capacityLeft,
   "portrait title and capacity remain separated")
 
 love.graphics.getPixelDimensions = originalPixels
+local Bag = require("src.inventory.Bag")
+if Bag.stackRows then
+  local save = {inventory={},bagOrder={}}
+  game.save = save
+  save.options, save.player, save.party, save.flags = {}, {name="RED"}, {}, {}
+  T.check(Bag.add(save,"LONG_ITEM",999,game.data),"expanded stack fits")
+  T.check(not Bag.add(save,"LONG_ITEM",1,game.data),"refuse a thousandth item")
+  T.eq(save.inventory.LONG_ITEM,999,"failed addition leaves all stacks intact")
+  T.check(Bag.add(save,"SHORT_ITEM",1,game.data),"second item fits")
+  local list = run.data.screens.BagMenu.new(game,{})
+  T.eq(#list.items,2,"one visible row per item")
+  T.eq(list.items[1].right,"x999","combined quantity")
+  list.onSelectKey(list.items[1],list)
+  list.onChoose(list.items[2],list)
+  T.eq(list.items[1].value,"SHORT_ITEM","swap moves the whole stack")
+  list:modernBagSort("name",false)
+  T.eq(list.items[1].value,"LONG_ITEM","sorting keeps combined rows")
+  T.eq(#list.items,2,"no duplicates after sorting")
+  Bag.remove(save,"LONG_ITEM",102,game.data)
+  local total=0
+  for _,row in ipairs(Bag.rows(save,game.data)) do
+    if row.id=="LONG_ITEM" then total=total+row.count end
+  end
+  T.eq(total,897,"native stacks survive removal across rows")
+  save.inventory.BOULDERBADGE=1
+  local capacity=Bag.capacity(game.data)
+  for i=3,capacity do
+    assert(Bag.add(save,"TEST_"..i,1,game.data),"distinct slot "..i.." should fit")
+  end
+  T.check(not Bag.add(save,"EXCESS",1,game.data),"reject an extra distinct item")
+  T.check(Bag.add(save,"LONG_ITEM",102,game.data),"existing row can refill in a full Bag")
+  T.check(Bag.pcAdd(save,"LONG_ITEM",999,game.data,2),"PC accepts expanded stack")
+  T.check(not Bag.pcAdd(save,"LONG_ITEM",1,game.data,2),"PC respects maximum")
+  T.check(Bag.pcAdd(save,"SHORT_ITEM",1,game.data,2),"PC counts unique rows")
+  T.check(not Bag.pcAdd(save,"EXCESS",1,game.data,2),"PC respects row capacity")
+end
 run.release()
 T.finish("modern_ui_suite Bag QoL")

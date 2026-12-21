@@ -273,6 +273,24 @@ return function(mod)
     {0,1}, {1,1}, {5,1}, {0,2}, {1,2}, {4,2}, {3,3},
     {2,4}, {1,5}, {0,6}, {4,5}, {5,5}, {4,6}, {5,6},
   }
+  local function partyRow(screen, mon, index)
+    local data = screen.game and screen.game.data
+    local hp = index and screen.shownHpFor and screen:shownHpFor(index, mon) or mon.hp
+    return PartyMenu.rowFor(mon, hp, data and data.gen2Statuses, data)
+  end
+
+  local function partyPrompt(menu)
+    local function builtin(key)
+      return menu.rom and menu:rom(key) or key
+    end
+    if #menu.party == 0 then return builtin(PartyMenu.PROMPTS.none) end
+    if menu.switchFrom then return builtin(PartyMenu.PROMPTS.moveTo) end
+    if menu.softboiledFrom and PartyMenu.PROMPTS.useItem then
+      return builtin(PartyMenu.PROMPTS.useItem)
+    end
+    return menu.promptIsBuiltin and builtin(menu.prompt) or menu.prompt
+  end
+
   local function partyDetail(mon, data)
     if data.status then return data.status, Font.width(data.status), false end
     local mode = option("hp_text", "bar")
@@ -384,7 +402,7 @@ return function(mod)
             and mod.suite.drawMenuIcon(self.game, self, mon, ix, iy)) then
           self:drawIcon(mon, ix, iy)
         end
-        local data = PartyMenu.rowFor(mon)
+        local data = partyRow(self, mon, i)
         local level = data.level or ""
         local levelW = Font.width(level)
         local detail, detailW, percent = partyDetail(mon, data)
@@ -426,7 +444,6 @@ return function(mod)
     G.rectangle("fill", 0, footerY, width, 144 - footerY)
     setColor(HEADER_LIGHT)
     G.rectangle("fill", 0, footerY, width, 2)
-    local prompt = self.switchFrom and PartyMenu.PROMPTS.moveTo or self.prompt
     if self:isCancel() then
       setColor(MODAL_DARK)
       chamfer("fill", 4, footerY + (compact and 2 or 4), 72, compact and 8 or 16, 3)
@@ -441,7 +458,7 @@ return function(mod)
         or "B CANCEL"
       drawInk(hint, 5, footerY + (compact and 2 or 7), width - 10, INK_LIGHT)
     end
-    drawInkRight(#self.party == 0 and PartyMenu.PROMPTS.none or prompt,
+    drawInkRight(partyPrompt(self),
       width - 5, compact and 136 or 132, width - 10, INK_WHITE)
     drawPartySubmenu(self)
     Font.useBattleExtra(wasBattle)
@@ -757,7 +774,7 @@ return function(mod)
     local x, w = layout.mainX, layout.mainW
     local mon = self.mon or {}
     local maxHp = mon.maxHp or (mon.stats and mon.stats.hp) or 1
-    local row = PartyMenu.rowFor(mon)
+    local row = partyRow(self, mon)
     local r, g, b = cardColor(self, mon)
     setColor({ r, g, b })
     local top = layout.expandedPortrait and 40 or 18

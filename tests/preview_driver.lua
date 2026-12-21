@@ -113,9 +113,14 @@ return function(game)
   local hub = game.stack:top()
   check(hub ~= root and hub.screenId == "modern_ui_suite:settings",
     "the unified suite settings hub opens on Gen 2")
-  check(#(hub.items or {}) == 10,
-    "the Gen 2 hub exposes both bulk actions and all seven components")
-  hub.index = 3
+  local hubRows = {}
+  for i, item in ipairs(hub.items) do hubRows[item.id] = i end
+  check(hubRows.enable_all and hubRows.disable_all and hubRows.back,
+    "the Gen 2 hub exposes both bulk actions and Back")
+  for id in pairs(suite.components) do
+    check(hubRows[id], "the Gen 2 hub exposes " .. id)
+  end
+  hub.index = hubRows.modern_start_menu_ui
   U.tap(game, "a")
   local page = game.stack:top()
   local visible = type(page.visible) == "function" and page:visible()
@@ -316,6 +321,9 @@ return function(game)
   capture("modern-pc", "Modern PC storage grid")
   check(pc.modernPCLastWideWidth == expectedLogicalWidth,
     ("Modern PC uses a %dx144 logical layout"):format(expectedLogicalWidth))
+  game.save.boxNames[1] = nil
+  U.wait(3)
+  check(not game.save.boxNames[1], "drawing the default box name leaves the save unchanged")
   pc.actions = pc:modernPCActionItems()
   pc.actionIndex = 2
   capture("modern-pc-actions", "Modern PC action menu")
@@ -372,6 +380,12 @@ return function(game)
   dex.searchIndex = 2
   dex.searchType = { 10, 0 }
   capture("modern-pokedex-search", "Modern Pokedex search screen")
+  local rows = dex.rows
+  dex.rows = {}
+  dex:beginSearch()
+  check(dex.searchMessage, "empty search has a description")
+  capture("modern-pokedex-empty", "Modern Pokedex empty search")
+  dex.rows, dex.searchResults, dex.searchMessage = rows, nil, nil
   game.save.unownDex = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 }
   dex.view = "unown"
   dex.unownIndex = 5
@@ -582,7 +596,7 @@ return function(game)
   check(typedSummary.typedMoveColorsGeneration == 2,
     "Typed Move Colors rendered through the Gen 2 summary screen")
 
-  local expectedShots = 33
+  local expectedShots = 34
   check(shotIndex == expectedShots,
     ("all %d visual states completed for %s"):format(
       expectedShots, editionLabel))

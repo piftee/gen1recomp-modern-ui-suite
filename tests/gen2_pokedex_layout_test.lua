@@ -165,6 +165,24 @@ for _,id in ipairs(requested) do T.check(id~="FORM7","unseen sprite is never req
 press("a");T.eq(menu:current().species,"FORM1","unseen relative cannot be opened")
 press("b");press("select");T.eq(menu.view,"search","SELECT opens search as the shared footer says")
 menu.view="list";press("start");T.eq(menu.view,"option","native ordering/Unown tools remain accessible")
+local option={mode="NEW",description="Pokedex_DisplayModeDescription.NewMode"}
+function menu:optionRows() return {option} end
+function menu:romLines(key)
+  T.eq(key,option.description,"resolve the selected mode's text key")
+  return {"NEW ORDER","BY TYPE"}
+end
+menu.optionIndex=1
+text=draw(256)
+T.check(text:find("NEW ORDER|BY TYPE",1,true)~=nil,"option description uses native text")
+option.lines={"OLDER","DESCRIPTION"}
+T.check(draw(160):find("OLDER|DESCRIPTION",1,true)~=nil,"inline descriptions still render")
+menu.view="search";menu.searchIndex=3;menu.searchMessage="Pokedex_TypeNotFound"
+function menu:romLines(key)
+  T.eq(key,menu.searchMessage,"search resolves the native message")
+  return {"TYPE NOT","FOUND"}
+end
+T.check(draw(160):find("TYPE NOT|FOUND",1,true)~=nil,"empty search shows readable text")
+menu.searchMessage=nil
 menu.view="entry";menu.newEntry=true;menu.page=1;menu.modernGen2Presentation=nil;draw(256)
 T.check(not menu.modernGen2Presentation.modernDexTabbed,"new catches use Gen 1's standalone presentation")
 local before=menu.nativeUpdates;press("b")

@@ -15,7 +15,9 @@ return function(mod, bagScreen, compatibility)
 
   local function stackCount(store)
     local count = 0
-    for _ in pairs(store or {}) do count = count + 1 end
+    for id, qty in pairs(store or {}) do
+      if not Bag.isBadge(id) and (type(qty) ~= "number" or qty > 0) then count = count + 1 end
+    end
     return count
   end
 
@@ -43,6 +45,23 @@ return function(mod, bagScreen, compatibility)
     tonumber(Bag.__modernBagStackMax) or 99, STACK_MAX)
   if not Bag.__modernBagStackLimitPatched then
     Bag.__modernBagStackLimitPatched = true
+    -- Recent Gen 1 builds split each item into native 99-count stacks.
+    -- Bag and PC both call addTo. Keep that bookkeeping, but apply our
+    -- limits to distinct items and totals, including when native slots fill.
+    if Bag.stackRows and Bag.addTo and not compatibility.kantoReforged then
+      local nativeAddTo = Bag.addTo
+      Bag.addTo = function(store, order, id, qty, data, used, cap, stacks)
+        if not Bag.isBadge(id) then
+          local old = store[id] or 0
+          if old + (qty or 1) > Bag.__modernBagStackMax then return false end
+          if used >= cap then
+            if old == 0 and stackCount(store) >= cap then return false end
+            cap = used + math.ceil((qty or 1) / 99)
+          end
+        end
+        return nativeAddTo(store, order, id, qty, data, used, cap, stacks)
+      end
+    end
     Bag.__modernBagOriginalAdd = Bag.add
     Bag.add = function(save, id, qty, data)
       -- If a previously loaded inventory mod already accepts this addition,

@@ -104,6 +104,7 @@ return function(game)
   check(Input.padBindings.start=="a" and Input.padBindings.x=="start","Start button can be assigned freely")
   check(Input.keyBindings.q=="start","keyboard remapping retained")
   opts["fullctl.analog_left"]=false;opts["fullctl.analog_right"]=true
+  game.mods.events:emit("mod.options_changed",{mod="modern_ui_suite",key="fullctl.analog_right"})
   Input:gamepadaxis(nil,"leftx",1);check(not Input:isDown("right"),"left stick can be disabled")
   Input:gamepadaxis(nil,"rightx",1);check(Input:isDown("right"),"right stick independently moves")
   Input:gamepadaxis(nil,"rightx",0);check(not Input:isDown("right"),"right stick releases cleanly")
